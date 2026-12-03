@@ -29,7 +29,10 @@ need a few gigabytes there.
 
 ### The gate
 
-Luna selects regressions for pull requests and pushes to main. The full harness runs nightly
+Luna selects regressions on pushes to main and for same-repository PRs into main.
+For PRs, a separate workflow on main reads the diff without checking out PR code.
+PR CI waits briefly for a selection matching the run and both commits. Forks, Dependabot
+and runs without a usable selection use path-based defaults. The full harness runs nightly
 on Linux and macOS ([CI](#ci)).
 `harness/ci.py` is the one list of it: which harness runs in which part, in which tier, on
 which hosts and under which backend.
