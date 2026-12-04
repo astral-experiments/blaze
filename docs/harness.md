@@ -29,7 +29,7 @@ need a few gigabytes there.
 
 ### The gate
 
-Luna selects regressions on pushes to main and for same-repository PRs into main.
+Luna selects regressions on pushes to main and for same-repository PRs, including stacked PRs.
 For PRs, a separate workflow on main reads the diff without checking out PR code.
 PR CI waits briefly for a selection matching the run and both commits. Forks, Dependabot
 and runs without a usable selection use path-based defaults. The full harness runs nightly

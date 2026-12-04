@@ -64,8 +64,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          # PRs use the base branch's routing rules.
-          ref: ${{ needs.luna.result == 'skipped' && github.event.pull_request.base.sha || github.sha }}
+          # Test planner changes on the merge commit for same-repo contributors.
+          # Forks and Dependabot keep the base branch's routing rules.
+          ref: >-
+            ${{ github.event_name == 'pull_request' &&
+                (github.event.pull_request.head.repo.id != 1434979395 ||
+                 github.actor == 'dependabot[bot]' || github.event.pull_request.user.login == 'dependabot[bot]') &&
+                github.event.pull_request.base.sha || github.sha }}
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /.github/scripts/
@@ -74,7 +79,7 @@ jobs:
         id: selection
         if: >-
           github.repository_id == '1434979395' && github.event_name == 'pull_request' &&
-          github.base_ref == 'main' && github.event.pull_request.head.repo.id == 1434979395 &&
+          github.event.pull_request.head.repo.id == 1434979395 &&
           github.actor != 'dependabot[bot]' && github.event.pull_request.user.login != 'dependabot[bot]'
         continue-on-error: true
         timeout-minutes: 3
