@@ -1,13 +1,5 @@
 name: Luna
 on:
-  workflow_call:
-    outputs:
-      plan:
-        value: ${{ jobs.select.outputs.plan }}
-      base_sha:
-        value: ${{ jobs.select.outputs.base_sha }}
-      reason:
-        value: ${{ jobs.select.outputs.reason }}
   workflow_run:
     workflows: ["ra-jit"]
     types: [requested]
@@ -59,23 +51,18 @@ jobs:
     needs: verify
     if: >-
       !cancelled() && github.repository_id == '1434979395' && github.ref == 'refs/heads/main' &&
-      (github.event_name == 'push' || (github.event_name == 'workflow_run' &&
-       needs.verify.result == 'success' && needs.verify.outputs.head != '' && needs.verify.outputs.base != ''))
+      github.event_name == 'workflow_run' && needs.verify.result == 'success' &&
+      needs.verify.outputs.head != '' && needs.verify.outputs.base != ''
     name: Select CI suites with Luna
     runs-on: ubuntu-24.04
     timeout-minutes: 7
     permissions:
       contents: read
-      actions: read
     environment:
       name: automations
       deployment: false
     env:
-      HEAD_SHA: ${{ needs.verify.outputs.head || github.sha }}
-    outputs:
-      plan: ${{ steps.choose.outcome == 'success' && steps.choose.outputs.final-message || '' }}
-      base_sha: ${{ steps.diff.outputs.base_sha }}
-      reason: ${{ steps.diff.outputs.reason || (steps.diff.outcome != 'success' && 'Could not read a complete CI diff') || (steps.choose.outcome != 'success' && 'Luna did not return a plan') || '' }}
+      HEAD_SHA: ${{ needs.verify.outputs.head }}
     steps:
       # This job holds the model key. It never checks out or executes code from the change.
       - name: Read the diff
@@ -87,19 +74,14 @@ jobs:
           BASE: ${{ needs.verify.outputs.base }}
         run: |
           set -euo pipefail
-          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
-            # Coalesced pushes may never have run. Include everything since the last green main.
-            BASE=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ra-jit.yaml/runs?branch=main&event=push&status=success&per_page=100" |
-              jq -er 'first(.workflow_runs[] | select(.run_number < (env.GITHUB_RUN_NUMBER | tonumber)) | .head_sha)')
-          fi
-          echo "base_sha=$BASE" >> "$GITHUB_OUTPUT"
           if [[ "$HAS_MODEL_KEY" != true ]]; then
+            echo '::warning::The automations environment did not supply OPENAI_API_KEY.'
             echo 'reason=The automations environment did not supply OPENAI_API_KEY' >> "$GITHUB_OUTPUT"
             exit 1
           fi
           gh api "repos/$GITHUB_REPOSITORY/compare/$BASE...$HEAD_SHA?per_page=1" |
             jq -ce '
-              if env.GITHUB_EVENT_NAME == "push" and .status != "ahead" then error("non-ancestor base") else .files end
+              .files
               | length as $n | if $n == 0 or $n >= 300 then error("incomplete diff") else . end
               | ([3000, (32000 / $n | floor)] | min) as $limit
               | map({filename, previous_filename, status, patch: .patch[:$limit],
