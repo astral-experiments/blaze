@@ -41,6 +41,11 @@ class Routing(unittest.TestCase):
             self.assertEqual(plan["source"], "fallback")
             self.assertEqual(plan["focused_matrix"]["linux-x64"], [{"part": "test:difftest", "backend": "cranelift"}])
 
+    def test_selector_changes_exercise_linux_without_a_plan(self):
+        for path in (".github/workflows/luna.yml", ".github/scripts/luna_pr.py"):
+            plan = resolve("pull_request", "focused", [path], None, "")
+            self.assertEqual(plan["run_suites"], ["fmt", "linux-x64"])
+
     def test_wide_runs(self):
         for event, tier, expected, suites, paths, model in [
                 ("schedule", "full", "full", FAST, None, None),

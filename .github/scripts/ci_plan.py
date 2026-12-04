@@ -40,7 +40,8 @@ def compiler_change(path):
 def defaults(paths):
     suites = ["fmt"]
     if any(compiler_change(p) or p.startswith(("harness/", ".github/workflows/ra-jit", ".github/actions/"))
-           or p == ".github/scripts/ci_plan.py" for p in paths):
+           or p in {".github/scripts/ci_plan.py", ".github/scripts/luna_pr.py",
+                    ".github/workflows/luna.yml"} for p in paths):
         suites.append("linux-x64")
     if any(p.startswith("vendor/rust-analyzer/") and not p.endswith(".md") for p in paths):
         suites.append("fork")
