@@ -94,7 +94,7 @@ jobs:
         if: steps.diff.outcome == 'success'
         continue-on-error: true
         timeout-minutes: 4
-        uses: openai/codex-action@7c536bb5d85a1862fb9196883f1e73ac7f857114 # v1.15
+        uses: openai/codex-action@72a8252ca7bc8723ad872daa57b92783c378dc11 # v1.16
         with:
           github-oidc: "true"
           oidc-audience: https://api.openai.com/v1
